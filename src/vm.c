@@ -7,7 +7,9 @@
 
 VM vm;
 
-void initVM() {}
+static void resetStack() { vm.stackTop = vm.stack; }
+
+void initVM() { resetStack(); }
 
 void freeVM() {}
 
@@ -41,6 +43,21 @@ InterpretResult interpret(Chunk *chunk) {
   vm.chunk = chunk;
   vm.ip = vm.chunk->code;
   return run();
+}
+
+void push(Value value) {
+  // stores value in the array element at the top of the stack,stackTop points
+  // just past the last used element
+  *vm.stackTop = value;
+  // increment the pointer itself to point to the next unused slot in the array
+  vm.stackTop++;
+}
+
+Value pop() {
+  /*First, we move the stack pointer back to get to the most recent used slot in
+  the array. Then we look up the value at that index and return it*/
+  vm.stackTop--;
+  return *vm.stackTop;
 }
 
 /*
