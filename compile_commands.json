@@ -1,5 +1,22 @@
 [
   {
+    "file": "src/chunk.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/chunk.c",
+      "-o",
+      "build/chunk.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/chunk.o"
+  },
+  {
     "file": "src/main.c",
     "arguments": [
       "/usr/bin/gcc",
@@ -15,5 +32,22 @@
     ],
     "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
     "output": "build/main.o"
+  },
+  {
+    "file": "src/memory.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/memory.c",
+      "-o",
+      "build/memory.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/memory.o"
   }
 ]
