@@ -25,9 +25,17 @@ void disassembleChunk(Chunk *chunk, const char *name) {
 }
 
 /*This will handle the offset as per the Instruction (sometimes we may need to
- skip one after using constent)*/
+ * skip one after using constent)*/
 int disassembleInstruction(Chunk *chunk, int offset) {
   printf("%04d ", offset);
+
+  /*Check if the line number of current instruction is same as previous one in
+   * that case draw a line*/
+  if (offset > 0 && chunk->lines[offset] == chunk->lines[offset - 1]) {
+    printf("   | ");
+  } else {
+    printf("%4d ", chunk->lines[offset]);
+  }
 
   uint8_t instruction = chunk->code[offset];
   switch (instruction) {
