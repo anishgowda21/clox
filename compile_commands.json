@@ -17,6 +17,23 @@
     "output": "build/chunk.o"
   },
   {
+    "file": "src/debug.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/debug.c",
+      "-o",
+      "build/debug.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/debug.o"
+  },
+  {
     "file": "src/main.c",
     "arguments": [
       "/usr/bin/gcc",

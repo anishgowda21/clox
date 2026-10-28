@@ -12,6 +12,9 @@ typedef struct {
   int capacity;
   uint8_t *code;
 } Chunk;
+// EG:  [ OP_CONSTANT, 0, OP_CONSTANT, 1, OP_ADD, OP_PRINT, OP_RETURN ]
+// Where 0 and 1 means is go to slot 0 of the constants array and load that
+// value.
 
 void initChunk(Chunk *chunk);
 void freeChunk(Chunk *chunk);
