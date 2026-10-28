@@ -66,5 +66,22 @@
     ],
     "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
     "output": "build/memory.o"
+  },
+  {
+    "file": "src/value.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/value.c",
+      "-o",
+      "build/value.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/value.o"
   }
 ]

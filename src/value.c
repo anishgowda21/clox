@@ -1,5 +1,6 @@
 #include "value.h"
 #include "memory.h"
+#include <stdio.h>
 
 void initValueArray(ValueArray *array) {
   array->values = NULL;
@@ -23,3 +24,5 @@ void freeValueArray(ValueArray *array) {
   FREE_ARRAY(Value, array->values, array->capacity);
   initValueArray(array);
 }
+
+void printValue(Value value) { printf("%g", value); }
