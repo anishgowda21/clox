@@ -83,5 +83,22 @@
     ],
     "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
     "output": "build/value.o"
+  },
+  {
+    "file": "src/vm.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/vm.c",
+      "-o",
+      "build/vm.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/vm.o"
   }
 ]
