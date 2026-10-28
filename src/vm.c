@@ -1,7 +1,9 @@
 #include "vm.h"
 #include "chunk.h"
+#include "debug.h"
 #include "value.h"
 #include <stdio.h>
+#define DEBUG_TRACE_EXECUTION
 
 VM vm;
 
@@ -14,6 +16,10 @@ static InterpretResult run() {
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
 
   for (;;) {
+#ifdef DEBUG_TRACE_EXECUTION
+    // Explantion down below
+    disassembleInstruction(vm.chunk, (int)(vm.ip - vm.chunk->code));
+#endif
     int8_t instruction;
     switch (instruction = READ_BYTE()) {
     case OP_CONSTANT: {
@@ -36,3 +42,24 @@ InterpretResult interpret(Chunk *chunk) {
   vm.ip = vm.chunk->code;
   return run();
 }
+
+/*
+When you subtract two pointers into the same array, C gives you the number of
+elements between them, not the raw address difference. The compiler divides by
+the element size for you. Here code is uint8_t *, so each element is 1 byte and
+the element count equals the byte count.
+
+
+Say code was allocated at address 1000:
+
+address:       1000    1001  1002     1003  1004
+code:    [ OP_CONSTANT, 0, OP_CONSTANT, 1, OP_ADD ... ]
+            ^
+          code (base, never changes)
+
+At the start, ip == 1000, so ip - code == 0. That’s the offset of the first
+instruction.
+
+After reading OP_CONSTANT and its operand, ip == 1002, so ip - code == 2. That’s
+the offset of the second instruction.
+*/

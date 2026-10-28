@@ -48,3 +48,31 @@ int disassembleInstruction(Chunk *chunk, int offset) {
     return offset + 1;
   }
 }
+
+/*
+Chap: 15.1
+
+== test chunk ==
+0000  123 OP_CONSTANT         0 '1.2'
+0002    | OP_RETURN
+0000  123 OP_CONSTANT         0 '1.2'
+1.2
+0002    | OP_RETURN
+
+this may look confusig at first but its pretty easy
+
+0000  123 OP_CONSTANT         0 '1.2'
+0002    | OP_RETURN
+
+this part here is printed direcly by the disassembleChunk called in the main
+which goes over the whole of chunk contents once
+-------------------------------------------
+0000  123 OP_CONSTANT         0 '1.2'
+1.2
+0002    | OP_RETURN
+
+this remainig part is printed by the vm with the DEBUG_TRACE_EXECUTION defined
+so except the lone 1.2 all other lines are debug info inside for loop printed
+line by line and the reson why 1.2 is printed before the OP_RETURN
+
+*/
