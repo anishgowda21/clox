@@ -2,6 +2,7 @@
 #include "chunk.h"
 #include "debug.h"
 #include "value.h"
+#include <stdbool.h>
 #include <stdio.h>
 #define DEBUG_TRACE_EXECUTION
 
@@ -16,6 +17,14 @@ void freeVM() {}
 static InterpretResult run() {
 #define READ_BYTE() (*vm.ip++)
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
+
+// Explanation on do while is down
+#define BINARY_OP(op)                                                          \
+  do {                                                                         \
+    double b = pop();                                                          \
+    double a = pop();                                                          \
+    push(a op b);                                                              \
+  } while (false)
 
   for (;;) {
 #ifdef DEBUG_TRACE_EXECUTION
@@ -39,6 +48,19 @@ static InterpretResult run() {
       printf("\n");
       break;
     }
+    case OP_ADD:
+      BINARY_OP(+);
+      break;
+    case OP_SUBTRACT:
+      BINARY_OP(-);
+      break;
+    case OP_MULTIPLY:
+      BINARY_OP(*);
+      break;
+    case OP_DIVIDE:
+      BINARY_OP(/);
+      break;
+
     case OP_NEGATE:
       push(-pop());
       break;
@@ -51,6 +73,7 @@ static InterpretResult run() {
   }
 #undef READ_BYTE
 #undef READ_CONSTANT
+#undef BINARY_OP
 }
 
 InterpretResult interpret(Chunk *chunk) {
@@ -93,4 +116,19 @@ instruction.
 
 After reading OP_CONSTANT and its operand, ip == 1002, so ip - code == 2. That’s
 the offset of the second instruction.
+*/
+
+/*
+that outer do while loop probably looks really weird. This macro needs to expand
+to a series of statements. To be careful macro authors, we want to ensure those
+statements all end up in the same scope when the macro is expanded
+
+Basically making sure that the whole thing will fit inside, and anything inside
+do while will run atleast once.
+
+normal braces wont work beacuse
+
+BINARY_OP(*); -> BINARY_OP(*) will get replaced by the whole macro defination
+and the semi colon at the end will be added as a extra for normal braces {};
+But do while will naturally have a semi colon at end and will be perfect fit.
 */
