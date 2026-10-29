@@ -119,6 +119,19 @@ static Token number() {
   return makeToken(TOKEN_NUMBER);
 }
 
+static bool isAlpha(char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+static TokenType identifierType() { return TOKEN_IDENTIFIER; }
+
+static Token identifier() {
+  while (isAlpha(peek()) || isDigit(peek()))
+    advance();
+
+  return makeToken(identifierType());
+}
+
 Token scanToken() {
   skipWhitespace();
   scanner.start = scanner.current;
@@ -127,6 +140,8 @@ Token scanToken() {
     return makeToken(TOKEN_EOF);
 
   char c = advance();
+  if (isAlpha(c))
+    return identifier();
   if (isDigit(c))
     return number();
   switch (c) {
