@@ -123,7 +123,70 @@ static bool isAlpha(char c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
-static TokenType identifierType() { return TOKEN_IDENTIFIER; }
+static TokenType checkKeyword(int start, int length, const char *rest,
+                              TokenType type) {
+  if (scanner.current - scanner.start == start + length &&
+      memcmp(scanner.start + start, rest, length) == 0) {
+    return type;
+  }
+
+  return TOKEN_IDENTIFIER;
+}
+
+static TokenType identifierType() {
+  // Current is at end of identifier but start is at begining so we can begin
+  // from there and compare till current
+  switch (scanner.start[0]) {
+  case 'a':
+    return checkKeyword(1, 2, "nd", TOKEN_AND);
+  case 'c':
+    return checkKeyword(1, 4, "lass", TOKEN_CLASS);
+  case 'e':
+    return checkKeyword(1, 3, "lse", TOKEN_ELSE);
+
+  case 'f': {
+    if (scanner.current - scanner.start > 1) {
+      switch (scanner.start[1]) {
+      case 'a':
+        return checkKeyword(2, 3, "lse", TOKEN_FALSE);
+      case 'o':
+        return checkKeyword(2, 1, "r", TOKEN_FOR);
+      case 'u':
+        return checkKeyword(2, 1, "n", TOKEN_FUN);
+      }
+    }
+    break;
+  }
+  case 'i':
+    return checkKeyword(1, 1, "f", TOKEN_IF);
+  case 'n':
+    return checkKeyword(1, 2, "il", TOKEN_NIL);
+  case 'o':
+    return checkKeyword(1, 1, "r", TOKEN_OR);
+  case 'p':
+    return checkKeyword(1, 4, "rint", TOKEN_PRINT);
+  case 'r':
+    return checkKeyword(1, 5, "eturn", TOKEN_RETURN);
+  case 's':
+    return checkKeyword(1, 4, "uper", TOKEN_SUPER);
+  case 't': {
+    if (scanner.current - scanner.start > 1) {
+      switch (scanner.start[1]) {
+      case 'h':
+        return checkKeyword(2, 2, "is", TOKEN_THIS);
+      case 'r':
+        return checkKeyword(2, 2, "ue", TOKEN_TRUE);
+      }
+    }
+    break;
+  }
+  case 'v':
+    return checkKeyword(1, 2, "ar", TOKEN_VAR);
+  case 'w':
+    return checkKeyword(1, 4, "hile", TOKEN_WHILE);
+  }
+  return TOKEN_IDENTIFIER;
+}
 
 static Token identifier() {
   while (isAlpha(peek()) || isDigit(peek()))
@@ -185,3 +248,37 @@ Token scanToken() {
 
   return errorToken("Unexpected character.");
 }
+
+/*
+Chap: 16.4.1 (Tries and state machine)
+
+How "class " gets recognized (start -> 'c', current -> the space after 's'):
+
+1. scanToken consumed 'c' and saw it was a letter, so it calls identifier().
+2. identifier() keeps advancing while peek() is a letter or digit. It stops at
+   the space, so the lexeme is [start, current) and its length is
+   current - start (5 for "class").
+3. identifierType() switches on scanner.start[0] ('c') and calls
+   checkKeyword(1, 4, "lass", TOKEN_CLASS).
+     start  = 1  -> characters already matched by the switch
+     length = 4  -> characters left to compare
+     rest   = "lass"
+4. checkKeyword does two checks:
+     a) current - start == start + length   (1 + 4 = 5)
+        The whole word must be exactly as long as the keyword.
+        Without this, "classy" would match, since memcmp only compares 4 bytes.
+        Because of && short-circuiting, memcmp is skipped when the length
+        differs, so it never reads past the end of the lexeme.
+     b) memcmp(scanner.start + 1, "lass", 4) == 0
+        Compares the 4 bytes after the first letter. 0 means equal.
+   Both true -> return the keyword token. Otherwise -> TOKEN_IDENTIFIER.
+
+Notes:
+- The switch is a hand-written trie: first letter picks the candidate, then
+  one direct comparison of the rest. No hash table, no string copying.
+- Case-sensitive: "Class" is an identifier.
+- Letters with several keywords (f: false/for/fun, t: this/true) use a second
+  switch on scanner.start[1], guarded by current - start > 1 so a one-letter
+  identifier never reads a second character. After matching two letters,
+  checkKeyword's start argument is 2.
+*/
