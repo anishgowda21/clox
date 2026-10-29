@@ -47,6 +47,27 @@ static bool match(char expected) {
   return true;
 }
 
+static char peek() { return *scanner.current; }
+
+static void skipWhitespace() {
+  for (;;) {
+    char c = peek();
+    switch (c) {
+    case ' ':
+    case '\r':
+    case '\t':
+      advance();
+      break;
+    case '\n':
+      scanner.line++;
+      advance();
+      break;
+    default:
+      return;
+    }
+  }
+}
+
 void initScanner(const char *source) {
   scanner.start = source;
   scanner.current = source;
@@ -54,6 +75,7 @@ void initScanner(const char *source) {
 }
 
 Token scanToken() {
+  skipWhitespace();
   scanner.start = scanner.current;
 
   if (isAtEnd())
