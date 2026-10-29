@@ -37,7 +37,7 @@ typedef enum {
   PREC_TERM,       // + -
   PREC_FACTOR,     // * /
   PREC_UNARY,      // ! -
-  PREC_CALL,       // . ()
+  PREC_CALL,       // . () [. is for for property access on objects (a.b)]
   PREC_PRIMARY
 } Precedence;
 
@@ -98,6 +98,13 @@ Chunk *compilingChunk;
 static Chunk *currentChunk() { return compilingChunk; }
 
 static void errorAt(Token *token, const char *message) {
+
+  /*
+  First error: panicMode is false, so it prints, then sets panicMode = true.
+  Later errors: errorAt returns immediately, printing nothing.
+  Parsing itself keeps going. The compiler still runs through the rest of the
+  tokens, it just stays quiet.
+  */
   if (parser.panicMode)
     return;
 
@@ -106,6 +113,8 @@ static void errorAt(Token *token, const char *message) {
 
   if (token->type == TOKEN_EOF) {
     fprintf(stderr, " at end");
+    // we pass the message at top itself in case of token_error so no need to do
+    // anything.
   } else if (token->type == TOKEN_ERROR) {
   } else {
     // Using *  lets you pass the precision as an argument, so basically we say
@@ -117,8 +126,11 @@ static void errorAt(Token *token, const char *message) {
   parser.hadError = true;
 }
 
+// error(...) blames parser.previous, the token you just consumed.
 static void error(const char *message) { errorAt(&parser.previous, message); }
 
+// errorAtCurrent(...) blames parser.current, the token you’re looking at and
+// haven’t consumed yet.
 static void errorAtCurrent(const char *message) {
   errorAt(&parser.current, message);
 }
@@ -131,6 +143,8 @@ static void advance() {
     if (parser.current.type != TOKEN_ERROR)
       break;
 
+    // For an error token, the scanner doesn’t point start at source text. It
+    // points start at the error message itself (like "Unexpected character.").
     errorAtCurrent(parser.current.start);
   }
 }
@@ -145,6 +159,8 @@ static void consume(TokenType type, const char *message) {
 }
 
 static void emitByte(uint8_t byte) {
+  // Code is emitted for the token you just finished, so you use previous.
+  // current only exists so the parser can look ahead and decide what to do next
   writeChunk(currentChunk(), byte, parser.previous.line);
 }
 
@@ -230,6 +246,10 @@ static void binary() {
   TokenType operatorType = parser.previous.type;
   ParseRule *rule = getRule(operatorType);
 
+  // Passing precedence + 1 says “the right operand may contain only operators
+  // that bind tighter than me.” An operator at the same level is left for the
+  // loop outside, which makes the earlier one finish first, so grouping goes
+  // left to right. 1-2-3 do the 1-2 first dont let the 2-3 be done first.
   parsePrecedence((Precedence)(rule->precedence + 1));
 
   switch (operatorType) {
