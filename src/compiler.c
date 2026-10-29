@@ -1,6 +1,7 @@
 
 #include "compiler.h"
 #include "chunk.h"
+#include "debug.h"
 #include "scanner.h"
 #include "value.h"
 
@@ -8,6 +9,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#define DEBUG_PRINT_CODE
+
+#ifdef DEBUG_PRINT_CODE
+#include "debug.h"
+#endif
 
 static void unary();
 static void binary();
@@ -163,7 +169,14 @@ static void emitConstent(Value value) {
 
 static void emitReturn() { emitByte(OP_RETURN); }
 
-static void endCompiler() { emitReturn(); }
+static void endCompiler() {
+  emitReturn();
+#ifdef DEBUG_PRINT_CODE
+  if (!parser.hadError) {
+    disassembleChunk(currentChunk(), "code");
+  }
+#endif
+}
 
 static ParseRule *getRule(TokenType type) { return &rules[type]; }
 
