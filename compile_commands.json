@@ -17,6 +17,23 @@
     "output": "build/chunk.o"
   },
   {
+    "file": "src/compiler.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/compiler.c",
+      "-o",
+      "build/compiler.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/compiler.o"
+  },
+  {
     "file": "src/debug.c",
     "arguments": [
       "/usr/bin/gcc",
@@ -66,6 +83,23 @@
     ],
     "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
     "output": "build/memory.o"
+  },
+  {
+    "file": "src/scanner.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/scanner.c",
+      "-o",
+      "build/scanner.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/scanner.o"
   },
   {
     "file": "src/value.c",
