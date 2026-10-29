@@ -2,9 +2,12 @@
 #include "compiler.h"
 #include "chunk.h"
 #include "scanner.h"
+#include "value.h"
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 typedef struct {
   Token current;
@@ -74,9 +77,28 @@ static void emitBytes(uint8_t byte1, uint8_t byte2) {
   emitByte(byte2);
 }
 
+static uint8_t makeConstent(Value value) {
+  int constent = addConstant(currentChunk(), value);
+  if (constent > UINT8_MAX) {
+    error("Too many constants in one chunk.");
+    return 0;
+  }
+
+  return (uint8_t)constent;
+}
+
+static void emitConstent(Value value) {
+  emitBytes(OP_CONSTANT, makeConstent(value));
+}
+
 static void emitReturn() { emitByte(OP_RETURN); }
 
 static void endCompiler() { emitReturn(); }
+
+static void number() {
+  double value = strtod(parser.previous.start, NULL);
+  emitConstent(value);
+}
 
 static void expression() {
   // TODO
