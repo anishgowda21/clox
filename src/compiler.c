@@ -16,6 +16,20 @@ typedef struct {
   bool panicMode;
 } Parser;
 
+typedef enum {
+  PREC_NONE,
+  PREC_ASSIGNMENT, // =
+  PREC_OR,         // or
+  PREC_AND,        // and
+  PREC_EQUALITY,   // == !=
+  PREC_COMPARISON, // < > <= >=
+  PREC_TERM,       // + -
+  PREC_FACTOR,     // * /
+  PREC_UNARY,      // ! -
+  PREC_CALL,       // . ()
+  PREC_PRIMARY
+} Precedence;
+
 Parser parser;
 Chunk *compilingChunk;
 
@@ -95,14 +109,38 @@ static void emitReturn() { emitByte(OP_RETURN); }
 
 static void endCompiler() { emitReturn(); }
 
+static void parsePrecedence(Precedence precedence) {
+  // What goes here?
+}
+
+static void expression() { parsePrecedence(PREC_ASSIGNMENT); }
+
 static void number() {
   double value = strtod(parser.previous.start, NULL);
   emitConstent(value);
 }
 
-static void expression() {
-  // TODO
+static void grouping() {
+  expression();
+  consume(TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
 }
+
+static void unary() {
+  TokenType operatorType = parser.previous.type;
+
+  // Compile the operand.
+  parsePrecedence(PREC_UNARY);
+
+  // Emit the operator instruction.
+  switch (operatorType) {
+  case TOKEN_MINUS:
+    emitByte(OP_NEGATE);
+    break;
+  default:
+    return; // Unreachable.
+  }
+}
+
 
 bool compile(const char *source, Chunk *chunk) {
   initScanner(source);
