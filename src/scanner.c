@@ -1,5 +1,3 @@
-
-
 #include "scanner.h"
 #include <ctype.h>
 #include <stdbool.h>
