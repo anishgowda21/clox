@@ -5,6 +5,11 @@
 // The reason for using macro insted of function in GROW_ARRAY is so we can pass
 // the type in the case of GROW_CAPACITY its just convinience and it strictly
 // need not be a macro
+
+// when you pass NULL as the pointer, realloc(NULL, size) behaves exactly like
+// malloc(size)
+#define ALLOCATE(type, count) (type *)reallocate(NULL, 0, sizeof(type) * count)
+
 #define GROW_CAPACITY(capacity) ((capacity) < 8 ? 8 : (capacity) * 2)
 
 #define GROW_ARRAY(type, pointer, oldCount, newCount)                          \

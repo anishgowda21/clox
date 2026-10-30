@@ -2,6 +2,7 @@
 #include "compiler.h"
 #include "chunk.h"
 #include "debug.h"
+#include "object.h"
 #include "scanner.h"
 #include "value.h"
 
@@ -20,6 +21,7 @@ static void binary();
 static void grouping();
 static void number();
 static void literal();
+static void string();
 
 typedef struct {
   Token current;
@@ -71,7 +73,7 @@ ParseRule rules[] = {
     [TOKEN_LESS] = {NULL, binary, PREC_COMPARISON},
     [TOKEN_LESS_EQUAL] = {NULL, binary, PREC_COMPARISON},
     [TOKEN_IDENTIFIER] = {NULL, NULL, PREC_NONE},
-    [TOKEN_STRING] = {NULL, NULL, PREC_NONE},
+    [TOKEN_STRING] = {string, NULL, PREC_NONE},
     [TOKEN_NUMBER] = {number, NULL, PREC_NONE},
     [TOKEN_AND] = {NULL, NULL, PREC_NONE},
     [TOKEN_CLASS] = {NULL, NULL, PREC_NONE},
@@ -306,6 +308,14 @@ static void binary() {
   default:
     return; // Unreachable.
   }
+}
+
+static void string() {
+  // As per the scanner logic for say a string "Hello" if we think " starts at
+  // mem 1000 then total length of this is 7 (including the quotes) so
+  // start + 1 will point to H and length -2 will go till o
+  emitConstant(OBJ_VAL(
+      copyString(parser.previous.start + 1, parser.previous.length - 2)));
 }
 
 bool compile(const char *source, Chunk *chunk) {

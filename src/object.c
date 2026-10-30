@@ -1,0 +1,75 @@
+#include "object.h"
+#include "memory.h"
+#include "value.h"
+#include <stddef.h>
+#include <string.h>
+
+/*
+This macro may look unnessary and yes code will work if we pass the size
+directly to allocateObject, But this macro does 2 things for us
+
+1) Avoids the repetition of the type name
+
+ObjString* string = (ObjString*)allocateObject(sizeof(ObjString), OBJ_STRING);
+                                |
+                                v
+ObjString* string = ALLOCATE_OBJ(ObjString, OBJ_STRING);
+
+
+2) It handles the cast for you
+allocateObject returns a plain Obj*, because it’s one function serving every
+object type. To use the result as an ObjString* you have to cast it. The macro
+does (type *) automatically, so you can’t forget it or cast to the wrong type.
+
+ObjFunction* function = ALLOCATE_OBJ(ObjFunction, OBJ_FUNCTION);
+ObjClosure*  closure  = ALLOCATE_OBJ(ObjClosure,  OBJ_CLOSURE);
+ObjInstance* instance = ALLOCATE_OBJ(ObjInstance, OBJ_INSTANCE);
+
+
+copyString allocates a heap buffer for the characters (length + 1 bytes, the
+extra one for '\0'), copies the text in, and adds the terminator.
+
+allocateString gets that buffer’s address and the length.
+
+allocateObject allocates one block the size of a whole ObjString, sets type =
+OBJ_STRING in the header part, and returns it as an Obj*.
+
+The ALLOCATE_OBJ macro casts that Obj* to ObjString*.Same address, now viewed as
+the bigger struct.
+
+allocateString fills in length and chars, then returns the string.
+
+there’s no separate “Obj with type OBJ_STRING” that gets enlarged. It’s a single
+block the size of ObjString. allocateObject just happens to only look at the
+first part (the Obj header) when it sets type. The rest of the block is
+allocated but not yet filled in until allocateString does it.
+
+ObjString block                 char buffer
+┌──────┬────────┬────────┐      ┌───┬───┬───┬───┬────┐
+│ type │ length │ chars ─┼────► │ h │ i │ ! │...│ \0 │
+└──────┴────────┴────────┘      └───┴───┴───┴───┴────┘
+ (fixed size)                    (length + 1 bytes)
+
+*/
+#define ALLOCATE_OBJ(type, ObjectType)                                         \
+  (type *)allocateObject(sizeof(type), ObjectType)
+
+static Obj *allocateObject(size_t size, ObjType type) {
+  Obj *object = (Obj *)reallocate(NULL, 0, size);
+  object->type = type;
+  return object;
+}
+
+static ObjString *allocateString(char *chars, int length) {
+  ObjString *string = ALLOCATE_OBJ(ObjString, OBJ_STRING);
+  string->length = length;
+  string->chars = chars;
+  return string;
+}
+
+ObjString *copyString(const char *chars, int length) {
+  char *heapChars = ALLOCATE(char, length + 1);
+  memcpy(heapChars, chars, length);
+  heapChars[length] = '\0';
+  return allocateString(heapChars, length);
+}
