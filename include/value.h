@@ -1,7 +1,21 @@
 #ifndef clox_value_h
 #define clox_value_h
 
-typedef double Value;
+#include <stdbool.h>
+typedef enum {
+  VAL_BOOL,
+  VAL_NIL,
+  VAL_NUMBER,
+} ValueType;
+
+typedef struct {
+  ValueType type;
+  union {
+    bool boolean;
+    double number;
+  } as;
+} Value;
+
 typedef struct {
   int capacity;
   int count;
