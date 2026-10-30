@@ -179,7 +179,7 @@ static uint8_t makeConstent(Value value) {
   return (uint8_t)constent;
 }
 
-static void emitConstent(Value value) {
+static void emitConstant(Value value) {
   emitBytes(OP_CONSTANT, makeConstent(value));
 }
 
@@ -218,7 +218,7 @@ static void expression() { parsePrecedence(PREC_ASSIGNMENT); }
 
 static void number() {
   double value = strtod(parser.previous.start, NULL);
-  emitConstent(value);
+  emitConstant(NUMBER_VAL(value));
 }
 
 static void grouping() {
