@@ -281,3 +281,52 @@ bool compile(const char *source, Chunk *chunk) {
   endCompiler();
   return !parser.hadError;
 }
+
+/*
+Chap: 17 (Pratt parser: parsePrecedence)
+Commit: 491112f
+
+THE IDEA
+The rules[] table maps each token type to:
+  prefix     function to call when the token STARTS an expression
+  infix      function to call when the token FOLLOWS a finished left operand
+  precedence how tightly the token binds when used as an infix operator
+parsePrecedence(p) compiles one expression, but only keeps absorbing infix
+operators whose precedence is >= p. p is a floor: "don't go below this."
+
+HOW IT RUNS
+1. compile() primes the pump with advance(): current = first token,
+   nothing consumed yet. Then expression() calls
+   parsePrecedence(PREC_ASSIGNMENT), the lowest floor, so it accepts anything.
+2. parsePrecedence calls advance(): the first token moves into previous
+   (consumed) and current is the next token we are only looking at.
+3. Look up the prefix rule of previous. Every expression must start with a
+   token that has one. If it is NULL: error "Expect expression."
+   Otherwise call it (number() emits a constant, unary() and grouping()
+   recurse).
+4. Loop: while p <= precedence of current, advance() and call the infix rule of
+   previous (binary()). Stop when current is weaker than the floor. A token
+   with PREC_NONE (')', ';', EOF) always stops the loop.
+
+WHY binary() USES rule->precedence + 1
+For "a - b - c" we must finish (a - b) before the second '-'. The right
+operand of '-' is parsed with floor TERM + 1, so a same-level '-' fails the
+check and is left for the outer loop. That gives left-to-right grouping.
+Tighter operators still get in: for "1 + 2 * 3" the floor is FACTOR, and
+FACTOR <= FACTOR is true, so 2 * 3 is absorbed first.
+
+EMIT ORDER = POSTFIX
+Operands are compiled first, the operator's emitByte comes after,
+so output is "a b +", which is what the stack VM wants.
+
+TRACE: 1 + 2 * 3   (previous / current after each advance)
+  1 / +   prefix number emits 1; ASSIGNMENT <= TERM, continue
+  + / 2   infix binary(+): parsePrecedence(FACTOR)
+  2 / *   number emits 2; FACTOR <= FACTOR, continue
+  * / 3   infix binary(*): parsePrecedence(UNARY)
+  3 / EOF number emits 3; UNARY <= NONE is false, return
+  emit MULTIPLY, return; FACTOR <= NONE false, return
+  emit ADD, return; ASSIGNMENT <= NONE false, return
+  consume(EOF), endCompiler() emits RETURN
+  Chunk: CONST 1, CONST 2, CONST 3, MULTIPLY, ADD, RETURN
+*/
