@@ -85,6 +85,23 @@
     "output": "build/memory.o"
   },
   {
+    "file": "src/object.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/object.c",
+      "-o",
+      "build/object.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/object.o"
+  },
+  {
     "file": "src/scanner.c",
     "arguments": [
       "/usr/bin/gcc",
