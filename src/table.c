@@ -2,6 +2,8 @@
 #include "table.h"
 #include "memory.h"
 #include "object.h" // IWYU pragma: keep
+#include "value.h"
+#include <stdbool.h>
 #include <stdint.h>
 
 #define TABLE_MAX_LOAD 0.75
@@ -26,9 +28,26 @@ static Entry *findEntry(Entry *entries, int capacity, ObjString *key) {
     where, ideally, we’ll be able to find or place the entry.
   */
   uint32_t index = key->hash % capacity;
+  Entry *tombstone = NULL;
   for (;;) {
     Entry *entry = &entries[index];
-    if (entry->key == key || entry->key == NULL) {
+    if (entry->key == NULL) {
+      if (IS_NIL(entry->value)) {
+        /*
+        If we reach a truly empty entry, then the key isn’t present. In that
+        case, if we have passed a tombstone, we return its bucket instead of the
+        later empty one. If we’re calling findEntry() in order to insert a node,
+        that lets us treat the tombstone bucket as empty and reuse it for the
+        new entry.
+        */
+        return tombstone != NULL ? tombstone : entry;
+      } else {
+        // The first time we pass a tombstone, we store it in this local
+        // variable:
+        if (tombstone == NULL)
+          tombstone = entry;
+      }
+    } else if (entry->key == key) {
       return entry;
     }
 
@@ -64,6 +83,15 @@ static void adjustCapacity(Table *table, int capacity) {
 
   // We walk through the old array front to back. Any time we find a non-empty
   // bucket, we insert that entry into the new array.(more down in file bottom)
+
+  /*
+    When we resize the array, we allocate a new array and re-insert all of the
+    existing entries into it. During that process, we don’t copy the tombstones
+    over. They don’t add any value since we’re rebuilding the probe sequences
+    anyway, and would just slow down lookups. That means we need to recalculate
+    the count since it may change during a resize. So we clear it out:
+  */
+  table->count = 0;
   for (int i = 0; i < table->capacity; i++) {
     Entry *entry = &table->entries[i];
     if (entry->key == NULL)
@@ -72,6 +100,8 @@ static void adjustCapacity(Table *table, int capacity) {
     Entry *dest = findEntry(entries, capacity, entry->key);
     dest->key = entry->key;
     dest->value = entry->value;
+    // each time we find a non-tombstone entry, we increment it.
+    table->count++;
   }
   FREE_ARRAY(Entry, table->entries, table->capacity);
   table->entries = entries;
@@ -92,7 +122,10 @@ bool tableSet(Table *table, ObjString *key, Value value) {
 
   Entry *entry = findEntry(table->entries, table->capacity, key);
   bool isNewKey = entry->key == NULL;
-  if (isNewKey)
+  // we increment the count during insertion only if the new entry goes into an
+  // entirely empty bucket. Reson being we do not reduce count on delete so we
+  // are essently reusing the old space so no need to increse count
+  if (isNewKey && IS_NIL(entry->value))
     table->count++;
 
   entry->key = key;
@@ -119,6 +152,19 @@ void tableAddAll(Table *from, Table *to) {
       tableSet(to, entry->key, entry->value);
     }
   }
+}
+
+bool tableDelete(Table *table, ObjString *key) {
+  if (table->count == 0)
+    return false;
+
+  Entry *entry = findEntry(table->entries, table->capacity, key);
+  if (entry->key == NULL)
+    return false;
+
+  entry->key = NULL;
+  entry->value = BOOL_VAL(true);
+  return true;
 }
 
 void freeTable(Table *table) {
