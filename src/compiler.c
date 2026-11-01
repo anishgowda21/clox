@@ -194,6 +194,16 @@ static void consume(TokenType type, const char *message) {
   errorAtCurrent(message);
 }
 
+static bool check(TokenType type) { return parser.current.type == type; }
+
+static bool match(TokenType type) {
+  if (!check(type))
+    return false;
+
+  advance();
+  return true;
+}
+
 // ---------------------------------------------------------------------------
 // Bytecode emission
 // ---------------------------------------------------------------------------
@@ -366,6 +376,12 @@ static void binary() {
 // ---------------------------------------------------------------------------
 // Statements and declarations
 // ---------------------------------------------------------------------------
+
+static void printStatement() {
+  expression();
+  consume(TOKEN_SEMICOLON, "Expect ';' after value.");
+  emitByte(OP_PRINT);
+}
 
 static void statement() {
   if (match(TOKEN_PRINT)) {

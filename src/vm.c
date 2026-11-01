@@ -94,7 +94,7 @@ static InterpretResult run() {
     // Explantion down below
     disassembleInstruction(vm.chunk, (int)(vm.ip - vm.chunk->code));
 #endif
-    int8_t instruction;
+    uint8_t instruction;
     switch (instruction = READ_BYTE()) {
     case OP_CONSTANT: {
       Value constant = READ_CONSTANT();
@@ -155,9 +155,12 @@ static InterpretResult run() {
       push(NUMBER_VAL(-AS_NUMBER(pop())));
       break;
     }
-    case OP_RETURN: {
+    case OP_PRINT: {
       printValue(pop());
       printf("\n");
+      break;
+    }
+    case OP_RETURN: {
       return INTERPRET_OK;
     }
     }
