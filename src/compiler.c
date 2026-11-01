@@ -36,6 +36,8 @@ static void string();
 static void statement();
 static void declaration();
 static void advance();
+static void expression();
+static void variable();
 
 // ---------------------------------------------------------------------------
 // Types
@@ -94,7 +96,7 @@ ParseRule rules[] = {
     [TOKEN_GREATER_EQUAL] = {NULL, binary, PREC_COMPARISON},
     [TOKEN_LESS] = {NULL, binary, PREC_COMPARISON},
     [TOKEN_LESS_EQUAL] = {NULL, binary, PREC_COMPARISON},
-    [TOKEN_IDENTIFIER] = {NULL, NULL, PREC_NONE},
+    [TOKEN_IDENTIFIER] = {variable, NULL, PREC_NONE},
     [TOKEN_STRING] = {string, NULL, PREC_NONE},
     [TOKEN_NUMBER] = {number, NULL, PREC_NONE},
     [TOKEN_AND] = {NULL, NULL, PREC_NONE},
@@ -298,7 +300,23 @@ static void parsePrecedence(Precedence precedence) {
   }
 }
 
-static void expression() { parsePrecedence(PREC_ASSIGNMENT); }
+static uint8_t identifierConstant(Token *name) {
+  return makeConstent(OBJ_VAL(copyString(name->start, name->length)));
+}
+
+static uint8_t parseVariable(const char *errorMessage) {
+  /*
+  When we hit a variable declaration, basically we consume the VAR keyword then
+  for the variable name, we will create a string constant object store it and
+  then get the index of the storage from the constant array and return it.
+  */
+  consume(TOKEN_IDENTIFIER, errorMessage);
+  return identifierConstant(&parser.previous);
+}
+
+static void defineVariable(uint8_t global) {
+  emitBytes(OP_DEFINE_GLOBAL, global);
+}
 
 // ---------------------------------------------------------------------------
 // Expression parsers (prefix / infix functions)
@@ -316,6 +334,18 @@ static void string() {
   emitConstant(OBJ_VAL(
       copyString(parser.previous.start + 1, parser.previous.length - 2)));
 }
+
+static void namedVariable(Token name) {
+  uint8_t arg = identifierConstant(&name);
+  if (match(TOKEN_EQUAL)) {
+    expression();
+    emitBytes(OP_SET_GLOBAL, arg);
+  } else {
+    emitBytes(OP_GET_GLOBAL, arg);
+  }
+}
+
+static void variable() { namedVariable(parser.previous); }
 
 static void literal() {
   switch (parser.previous.type) {
@@ -407,6 +437,22 @@ static void binary() {
 // Statements and declarations
 // ---------------------------------------------------------------------------
 
+static void expression() { parsePrecedence(PREC_ASSIGNMENT); }
+
+static void varDeclaration() {
+  uint8_t global = parseVariable("Expect variable name.");
+
+  if (match(TOKEN_EQUAL)) {
+    expression();
+  } else {
+    emitByte(OP_NIL);
+  }
+
+  consume(TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
+
+  defineVariable(global);
+}
+
 static void printStatement() {
   expression();
   consume(TOKEN_SEMICOLON, "Expect ';' after value.");
@@ -428,8 +474,12 @@ static void statement() {
 }
 
 static void declaration() {
-  statement();
-  if (parser.panicMode())
+  if (match(TOKEN_VAR)) {
+    varDeclaration();
+  } else {
+    statement();
+  }
+  if (parser.panicMode)
     synchronize();
 }
 

@@ -1,1 +1,4 @@
-"st" + "ri" + "ng" == "string"
+var beverage = "cafe au lait";
+var breakfast = "beignets with " + beverage;
+breakfast = breakfast + " Frances";
+print breakfast;
