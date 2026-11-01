@@ -35,6 +35,7 @@ static void literal();
 static void string();
 static void statement();
 static void declaration();
+static void advance();
 
 // ---------------------------------------------------------------------------
 // Types
@@ -165,6 +166,35 @@ static void error(const char *message) { errorAt(&parser.previous, message); }
 // haven’t consumed yet.
 static void errorAtCurrent(const char *message) {
   errorAt(&parser.current, message);
+}
+
+static void synchronize() {
+  parser.panicMode = false;
+
+  while (parser.current.type != TOKEN_EOF) {
+    if (parser.previous.type == TOKEN_SEMICOLON)
+      return;
+    /*
+    So, basically once we hit an error, we will just skip through all the tokens
+    until we either hit a semicolon which marks the end of statement or we hit a
+    begining of statement like class or function or variable declaration or
+    something.
+    */
+    switch (parser.current.type) {
+    case TOKEN_CLASS:
+    case TOKEN_FUN:
+    case TOKEN_VAR:
+    case TOKEN_FOR:
+    case TOKEN_IF:
+    case TOKEN_WHILE:
+    case TOKEN_PRINT:
+    case TOKEN_RETURN:
+      return;
+
+    default:;
+    }
+    advance();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -397,7 +427,11 @@ static void statement() {
   }
 }
 
-static void declaration() { statement(); }
+static void declaration() {
+  statement();
+  if (parser.panicMode())
+    synchronize();
+}
 
 // ---------------------------------------------------------------------------
 // Entry point
