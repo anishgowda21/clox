@@ -1,4 +1,3 @@
-
 #include "compiler.h"
 #include "chunk.h"
 #include "debug.h"
@@ -16,12 +15,30 @@
 #include "debug.h"
 #endif
 
+/*
+statement      → exprStmt
+               | printStmt ;
+
+declaration    → varDecl
+               | statement ;
+*/
+
+// ---------------------------------------------------------------------------
+// Forward declarations
+// ---------------------------------------------------------------------------
+
 static void unary();
 static void binary();
 static void grouping();
 static void number();
 static void literal();
 static void string();
+static void statement();
+static void declaration();
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
 
 typedef struct {
   Token current;
@@ -51,6 +68,10 @@ typedef struct {
   ParseFn infix;
   Precedence precedence;
 } ParseRule;
+
+// ---------------------------------------------------------------------------
+// Parse rules table
+// ---------------------------------------------------------------------------
 
 ParseRule rules[] = {
     [TOKEN_LEFT_PAREN] = {grouping, NULL, PREC_NONE},
@@ -95,10 +116,18 @@ ParseRule rules[] = {
     [TOKEN_EOF] = {NULL, NULL, PREC_NONE},
 };
 
+// ---------------------------------------------------------------------------
+// Globals
+// ---------------------------------------------------------------------------
+
 Parser parser;
 Chunk *compilingChunk;
 
 static Chunk *currentChunk() { return compilingChunk; }
+
+// ---------------------------------------------------------------------------
+// Error reporting
+// ---------------------------------------------------------------------------
 
 static void errorAt(Token *token, const char *message) {
 
@@ -138,6 +167,10 @@ static void errorAtCurrent(const char *message) {
   errorAt(&parser.current, message);
 }
 
+// ---------------------------------------------------------------------------
+// Token handling
+// ---------------------------------------------------------------------------
+
 static void advance() {
   parser.previous = parser.current;
 
@@ -160,6 +193,10 @@ static void consume(TokenType type, const char *message) {
 
   errorAtCurrent(message);
 }
+
+// ---------------------------------------------------------------------------
+// Bytecode emission
+// ---------------------------------------------------------------------------
 
 static void emitByte(uint8_t byte) {
   // Code is emitted for the token you just finished, so you use previous.
@@ -197,6 +234,10 @@ static void endCompiler() {
 #endif
 }
 
+// ---------------------------------------------------------------------------
+// Pratt parser core
+// ---------------------------------------------------------------------------
+
 static ParseRule *getRule(TokenType type) { return &rules[type]; }
 
 static void parsePrecedence(Precedence precedence) {
@@ -219,14 +260,21 @@ static void parsePrecedence(Precedence precedence) {
 
 static void expression() { parsePrecedence(PREC_ASSIGNMENT); }
 
+// ---------------------------------------------------------------------------
+// Expression parsers (prefix / infix functions)
+// ---------------------------------------------------------------------------
+
 static void number() {
   double value = strtod(parser.previous.start, NULL);
   emitConstant(NUMBER_VAL(value));
 }
 
-static void grouping() {
-  expression();
-  consume(TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
+static void string() {
+  // As per the scanner logic for say a string "Hello" if we think " starts at
+  // mem 1000 then total length of this is 7 (including the quotes) so
+  // start + 1 will point to H and length -2 will go till o
+  emitConstant(OBJ_VAL(
+      copyString(parser.previous.start + 1, parser.previous.length - 2)));
 }
 
 static void literal() {
@@ -243,6 +291,11 @@ static void literal() {
   default:
     return;
   }
+}
+
+static void grouping() {
+  expression();
+  consume(TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
 }
 
 static void unary() {
@@ -310,13 +363,21 @@ static void binary() {
   }
 }
 
-static void string() {
-  // As per the scanner logic for say a string "Hello" if we think " starts at
-  // mem 1000 then total length of this is 7 (including the quotes) so
-  // start + 1 will point to H and length -2 will go till o
-  emitConstant(OBJ_VAL(
-      copyString(parser.previous.start + 1, parser.previous.length - 2)));
+// ---------------------------------------------------------------------------
+// Statements and declarations
+// ---------------------------------------------------------------------------
+
+static void statement() {
+  if (match(TOKEN_PRINT)) {
+    printStatement();
+  }
 }
+
+static void declaration() { statement(); }
+
+// ---------------------------------------------------------------------------
+// Entry point
+// ---------------------------------------------------------------------------
 
 bool compile(const char *source, Chunk *chunk) {
   initScanner(source);
@@ -324,8 +385,9 @@ bool compile(const char *source, Chunk *chunk) {
   parser.hadError = false;
   parser.panicMode = false;
   advance();
-  expression();
-  consume(TOKEN_EOF, "Expect end of expression.");
+  while (!match(TOKEN_EOF)) {
+    declaration();
+  }
   endCompiler();
   return !parser.hadError;
 }
