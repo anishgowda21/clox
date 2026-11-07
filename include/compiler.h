@@ -3,6 +3,7 @@
 
 #include "chunk.h"
 #include <stdbool.h>
+#define UINT8_COUNT (UINT8_MAX + 1)
 
 bool compile(const char *source, Chunk *chunk);
 
