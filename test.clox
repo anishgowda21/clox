@@ -1,6 +1,15 @@
-var a = 1;
+var g = "hello";
 {
-    var a = 2;
+    var g = g;
+    print g;
+    var a = 1;
+    var b = 2;
+    a = a + b;
+    print a;
+    {
+        var c = 5;
+        print c + a;
+    }
+    print b;
 }
-
-print a;
+print g;
