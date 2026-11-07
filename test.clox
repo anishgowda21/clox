@@ -1,2 +1,6 @@
-var breakfast = 1;
-print breakfast;
+var a = 1;
+{
+    var a = 2;
+}
+
+print a;

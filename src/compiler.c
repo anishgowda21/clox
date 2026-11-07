@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #define DEBUG_PRINT_CODE
 
 #ifdef DEBUG_PRINT_CODE
@@ -36,11 +37,13 @@ static void grouping(bool canAssign);
 static void number(bool canAssign);
 static void literal(bool canAssign);
 static void string(bool canAssign);
+static void variable(bool canAssign);
+
 static void statement();
 static void declaration();
 static void advance();
 static void expression();
-static void variable(bool canAssign);
+static void declareVariable();
 
 // ---------------------------------------------------------------------------
 // Types
@@ -326,6 +329,22 @@ static uint8_t identifierConstant(Token *name) {
   return makeConstent(OBJ_VAL(copyString(name->start, name->length)));
 }
 
+static bool identifiersEqual(Token *a, Token *b) {
+  if (a->length != b->length)
+    return false;
+  return memcmp(a->start, b->start, a->length) == 0;
+}
+
+static void addLocal(Token name) {
+  if (current->localCount == UINT8_COUNT) {
+    error("Too many local variables in function.");
+    return;
+  }
+  Local *local = &current->locals[current->localCount++];
+  local->name = name;
+  local->depth = current->scopeDepth;
+}
+
 static uint8_t parseVariable(const char *errorMessage) {
   /*
   When we hit a variable declaration, basically we consume the VAR keyword then
@@ -333,11 +352,45 @@ static uint8_t parseVariable(const char *errorMessage) {
   then get the index of the storage from the constant array and return it.
   */
   consume(TOKEN_IDENTIFIER, errorMessage);
+  declareVariable();
+  // At runtime, locals aren’t looked up by name. There’s no need to stuff the
+  // variable’s name into the constant table, so if the declaration is inside a
+  // local scope, we return a dummy table index instead.
+  if (current->scopeDepth > 0)
+    return 0;
   return identifierConstant(&parser.previous);
 }
 
 static void defineVariable(uint8_t global) {
+  // READ from parseVariable()
+  if (current->scopeDepth > 0) {
+    return;
+  }
   emitBytes(OP_DEFINE_GLOBAL, global);
+}
+
+static void declareVariable() {
+  if (current->scopeDepth == 0)
+    return;
+  /*
+  Local variables are appended to the array when they’re declared, which means
+  the current scope is always at the end of the array. When we declare a new
+  variable, we start at the end and work backward, looking for an existing
+  variable with the same name. If we find one in the current scope, we report
+  the error.
+  */
+  Token *name = &parser.previous;
+  for (int i = current->localCount - 1; i >= 0; i--) {
+    Local *local = &current->locals[i];
+    if (local->depth != -1 && local->depth && current->scopeDepth) {
+      break;
+    }
+
+    if (identifiersEqual(name, &local->name)) {
+      error("Already a variable with this name in this scope.");
+    }
+  }
+  addLocal(*name);
 }
 
 // ---------------------------------------------------------------------------
@@ -471,7 +524,14 @@ static void block() {
 }
 
 static void beginScope() { current->scopeDepth++; }
-static void endScope() { current->scopeDepth--; }
+static void endScope() {
+  current->scopeDepth--;
+  while (current->localCount > 0 &&
+         current->locals[current->localCount - 1].depth > current->scopeDepth) {
+    emitByte(OP_POP);
+    current->localCount--;
+  }
+}
 
 static void varDeclaration() {
   uint8_t global = parseVariable("Expect variable name.");
