@@ -1,4 +1,2 @@
-var beverage = "cafe au lait";
-var breakfast = "beignets with " + beverage;
-breakfast = breakfast + " Frances";
+var breakfast = 1;
 print breakfast;

@@ -27,17 +27,17 @@ declaration    → varDecl
 // Forward declarations
 // ---------------------------------------------------------------------------
 
-static void unary();
-static void binary();
-static void grouping();
-static void number();
-static void literal();
-static void string();
+static void unary(bool canAssign);
+static void binary(bool canAssign);
+static void grouping(bool canAssign);
+static void number(bool canAssign);
+static void literal(bool canAssign);
+static void string(bool canAssign);
 static void statement();
 static void declaration();
 static void advance();
 static void expression();
-static void variable();
+static void variable(bool canAssign);
 
 // ---------------------------------------------------------------------------
 // Types
@@ -64,7 +64,7 @@ typedef enum {
   PREC_PRIMARY
 } Precedence;
 
-typedef void (*ParseFn)();
+typedef void (*ParseFn)(bool canAssign);
 
 typedef struct {
   ParseFn prefix;
@@ -291,12 +291,19 @@ static void parsePrecedence(Precedence precedence) {
     return;
   }
 
-  prefixRule();
+  // canAssign asks, “Is this variable the start of its own expression, or is it
+  // the operand of some other operator?” Only the first can be assigned to.
+  bool canAssign = precedence <= PREC_ASSIGNMENT;
+  prefixRule(canAssign);
 
   while (precedence <= getRule(parser.current.type)->precedence) {
     advance();
     ParseFn infixRule = getRule(parser.previous.type)->infix;
-    infixRule();
+    infixRule(canAssign);
+  }
+
+  if (canAssign && match(TOKEN_EQUAL)) {
+    error("Invalid assignment target.");
   }
 }
 
@@ -322,12 +329,12 @@ static void defineVariable(uint8_t global) {
 // Expression parsers (prefix / infix functions)
 // ---------------------------------------------------------------------------
 
-static void number() {
+static void number(bool canAssign) {
   double value = strtod(parser.previous.start, NULL);
   emitConstant(NUMBER_VAL(value));
 }
 
-static void string() {
+static void string(bool canAssign) {
   // As per the scanner logic for say a string "Hello" if we think " starts at
   // mem 1000 then total length of this is 7 (including the quotes) so
   // start + 1 will point to H and length -2 will go till o
@@ -335,9 +342,9 @@ static void string() {
       copyString(parser.previous.start + 1, parser.previous.length - 2)));
 }
 
-static void namedVariable(Token name) {
+static void namedVariable(Token name, bool canAssign) {
   uint8_t arg = identifierConstant(&name);
-  if (match(TOKEN_EQUAL)) {
+  if (canAssign && match(TOKEN_EQUAL)) {
     expression();
     emitBytes(OP_SET_GLOBAL, arg);
   } else {
@@ -345,9 +352,11 @@ static void namedVariable(Token name) {
   }
 }
 
-static void variable() { namedVariable(parser.previous); }
+static void variable(bool canAssign) {
+  namedVariable(parser.previous, canAssign);
+}
 
-static void literal() {
+static void literal(bool canAssign) {
   switch (parser.previous.type) {
   case TOKEN_FALSE:
     emitByte(OP_FALSE);
@@ -363,12 +372,12 @@ static void literal() {
   }
 }
 
-static void grouping() {
+static void grouping(bool canAssign) {
   expression();
   consume(TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
 }
 
-static void unary() {
+static void unary(bool canAssign) {
   TokenType operatorType = parser.previous.type;
 
   // Compile the operand.
@@ -387,7 +396,7 @@ static void unary() {
   }
 }
 
-static void binary() {
+static void binary(bool canAssign) {
   TokenType operatorType = parser.previous.type;
   ParseRule *rule = getRule(operatorType);
 

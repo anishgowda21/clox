@@ -140,6 +140,14 @@ static InterpretResult run() {
     }
     case OP_SET_GLOBAL: {
       ObjString *name = READ_STRING();
+      /*
+      So, table set returns true if we are adding a brand new key. So when
+      assigning a value that means assigning a value to the to a already
+      declared variable if we get a new key that means that variable was not
+      present. So it should not happen. So we delete the currently set value
+      then. show the error basically means this is not declared it you cannot
+      assign to it.
+      */
       if (tableSet(&vm.globals, name, peek(0))) {
         tableDelete(&vm.globals, name);
         runTimeError("Undefined variable '%s'.", name->chars);
