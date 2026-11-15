@@ -18,6 +18,7 @@
 
 /*
 statement      → exprStmt
+               | ifStmt
                | printStmt ;
                | block ;
 
@@ -283,7 +284,41 @@ static void emitConstant(Value value) {
   emitBytes(OP_CONSTANT, makeConstent(value));
 }
 
+static void patchJump(int offset) {
+  // -2 to adjust for the bytecode for the jump offset itself.
+  int jump = currentChunk()->count - offset - 2;
+
+  if (jump > UINT16_MAX) {
+    error("Too much code to jump over.");
+  }
+
+  // This is to basically set how many postions to jump
+  // so if statement is more then 300 postions in chunks array
+  // we cannot set 300 to one box so we get high and low pos
+  // for any jump less then 256 high will be 0 and low will be the jump
+  // for anything more then 256 high will be 1 and low will be remainder
+  // if its more then 512 then high will be 2 low will be remainder
+  // this is converted back to whole no in vm
+  currentChunk()->code[offset] = (jump >> 8) & 0xff;
+  currentChunk()->code[offset + 1] = jump & 0xff;
+}
+
 static void emitReturn() { emitByte(OP_RETURN); }
+
+static int emitJump(uint8_t instruction) {
+  emitByte(instruction);
+  emitByte(0xff);
+  emitByte(0xff);
+  /*Count is the next free slot not the last used one, eg:
+  index 30:  last byte of the condition
+  index 31:  OP_JUMP_IF_FALSE
+  index 32:  ff
+  index 33:  ff
+  index 34:  first byte of the statement
+  Emit jump returns index 32 (the place of first placeholder)
+  */
+  return currentChunk()->count - 2;
+}
 
 static void endCompiler() {
   emitReturn();
@@ -586,9 +621,22 @@ static void expressionStatement() {
   emitByte(OP_POP);
 }
 
+static void ifStatement() {
+  consume(TOKEN_LEFT_PAREN, "Expect '(' after 'if'.");
+  expression();
+  consume(TOKEN_RIGHT_PAREN, "Expect ')' after condition.");
+
+  int thenJump = emitJump(OP_JUMP_IF_FALSE);
+  statement();
+
+  patchJump(thenJump);
+}
+
 static void statement() {
   if (match(TOKEN_PRINT)) {
     printStatement();
+  } else if (match(TOKEN_IF)) {
+    ifStatement();
   } else if (match(TOKEN_LEFT_BRACE)) {
     beginScope();
     block();

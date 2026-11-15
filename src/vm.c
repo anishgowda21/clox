@@ -49,7 +49,7 @@ static void runTimeError(const char *format, ...) {
   resetStack();
 }
 
-static bool isFlasey(Value value) {
+static bool isFalsey(Value value) {
   return IS_NIL(value) || (IS_BOOL(value) && !AS_BOOL(value));
 }
 
@@ -72,6 +72,7 @@ static void concatenate() {
 static InterpretResult run() {
 #define READ_BYTE() (*vm.ip++)
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
+#define READ_SHORT() (vm.ip += 2, (uint16_t)((vm.ip[-2] << 8) | vm.ip[-1]))
 #define READ_STRING() AS_STRING(READ_CONSTANT())
 
 // Explanation on do while is down
@@ -202,7 +203,7 @@ static InterpretResult run() {
       BINARY_OP(NUMBER_VAL, /);
       break;
     case OP_NOT:
-      push(BOOL_VAL(isFlasey(pop())));
+      push(BOOL_VAL(isFalsey(pop())));
       break;
     case OP_NEGATE: {
       if (!IS_NUMBER(peek(0))) {
@@ -217,12 +218,19 @@ static InterpretResult run() {
       printf("\n");
       break;
     }
+    case OP_JUMP_IF_FALSE: {
+      uint16_t offset = READ_SHORT();
+      if (isFalsey(peek(0)))
+        vm.ip += offset;
+      break;
+    }
     case OP_RETURN: {
       return INTERPRET_OK;
     }
     }
   }
 #undef READ_BYTE
+#undef READ_SHORT
 #undef READ_CONSTANT
 #undef READ_STRING
 #undef BINARY_OP
