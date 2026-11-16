@@ -72,6 +72,16 @@ static void concatenate() {
 static InterpretResult run() {
 #define READ_BYTE() (*vm.ip++)
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
+/*
+#define NEXT_INT() (counter++, counter * 2)
+
+int counter = 5;
+int a = NEXT_INT();
+
+which is
+int a = (counter++, counter * 2);
+counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
+*/
 #define READ_SHORT() (vm.ip += 2, (uint16_t)((vm.ip[-2] << 8) | vm.ip[-1]))
 #define READ_STRING() AS_STRING(READ_CONSTANT())
 
@@ -216,6 +226,11 @@ static InterpretResult run() {
     case OP_PRINT: {
       printValue(pop());
       printf("\n");
+      break;
+    }
+    case OP_JUMP: {
+      uint16_t offset = READ_SHORT();
+      vm.ip += offset;
       break;
     }
     case OP_JUMP_IF_FALSE: {
