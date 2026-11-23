@@ -119,6 +119,23 @@
     "output": "build/scanner.o"
   },
   {
+    "file": "src/table.c",
+    "arguments": [
+      "/usr/bin/gcc",
+      "-Wall",
+      "-Wextra",
+      "-std=c11",
+      "-g",
+      "-Iinclude",
+      "-c",
+      "src/table.c",
+      "-o",
+      "build/table.o"
+    ],
+    "directory": "/Users/anishgowda/playground/Learn/Compilers/clox",
+    "output": "build/table.o"
+  },
+  {
     "file": "src/value.c",
     "arguments": [
       "/usr/bin/gcc",

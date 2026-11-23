@@ -627,7 +627,8 @@ static void ifStatement() {
   consume(TOKEN_RIGHT_PAREN, "Expect ')' after condition.");
 
   int thenJump = emitJump(OP_JUMP_IF_FALSE);
-  emitByte(OP_POP);
+  emitByte(OP_POP); // on the true path the first OP_POP removes it before the
+                    // then-body runs.
   statement();
 
   int elseJump = emitJump(OP_JUMP);
@@ -637,6 +638,19 @@ static void ifStatement() {
   if (match(TOKEN_ELSE))
     statement();
   patchJump(elseJump);
+
+  /*
+  the first thenJump skips over everything in the then-branch, which is the
+  first OP_POP, the then statement, and the OP_JUMP with its two operand bytes.
+  When the condition is false, the VM never executes that OP_JUMP.
+
+  So, basically if condition is false we are also skipping over the bytecode
+  that tells the VM to skip the L statements. So, VM will never know it has to
+  skip the statement because we are patching it after we have passed emitted the
+  L statements jump instruction. But if the condition is true then it will not
+  jump through those, but it will see each one execute it and it will come to OP
+  jump and it will jump it.
+  */
 }
 
 static void statement() {
