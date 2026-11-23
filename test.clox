@@ -1,7 +1,4 @@
-
-
-if(18 < 113) {
+if(7 < 2 or 2 < 1) 
     print "y";
-    print "nn";}
 else
     print "n";
