@@ -300,6 +300,17 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
       break;
     }
     case OP_RETURN: {
+      Value result = pop();
+      vm.frameCount--;
+      if (vm.frameCount == 0) {
+        pop();
+        return INTERPRET_OK;
+      }
+
+      vm.stackTop = frame->slots;
+      push(result);
+      frame = &vm.frames[vm.frameCount - 1];
+      break;
       return INTERPRET_OK;
     }
     }

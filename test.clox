@@ -1,5 +1,5 @@
 fun areWeHavingItYet(a,b) {
-  print a+b;
+  return a+b;
 }
 
 var x = 3;
