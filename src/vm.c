@@ -36,20 +36,28 @@ void freeVM() {
 
 static Value peek(int distance) { return vm.stackTop[-1 - distance]; }
 
-static void runTimeError(const char *format, ...) {
+static void runtimeError(const char *format, ...) {
   va_list args;
   va_start(args, format);
   vfprintf(stderr, format, args);
   va_end(args);
   fputs("\n", stderr);
 
+  for (int i = vm.frameCount - 1; i >= 0; i++) {
+    CallFrame *frame = &vm.frames[i];
+    ObjFunction *function = frame->function;
+    size_t instruction = frame->ip - function->chunk.code - 1;
+    fprintf(stderr, "[line %d] in ", function->chunk.lines[instruction]);
+    if (function->name == NULL) {
+      fprintf(stderr, "script\n");
+    } else {
+      fprintf(stderr, "%s()\n", function->name->chars);
+    }
+  }
+
   // ip always points at the next byte to read. run() fetches the opcode with
   // READ_BYTE(), which returns the byte and increments ip. So by the time the
   // case OP_NEGATE: code runs, ip has already moved one byte past OP_NEGATE
-
-  CallFrame *frame = &vm.frames[vm.frameCount - 1];
-  size_t instruction = frame->ip - frame->function->chunk.code - 1;
-  int line = frame->function->chunk.lines[instruction];
   resetStack();
 }
 
@@ -73,6 +81,17 @@ static void concatenate() {
 }
 
 static bool call(ObjFunction *function, int argCount) {
+  if (argCount != function->arity) {
+    runtimeError("Expected %d arguments but got %d.", function->arity,
+                 argCount);
+    return false;
+  }
+
+  if (vm.frameCount == FRAMES_MAX) {
+    runtimeError("Stack overflow.");
+    return false;
+  }
+
   CallFrame *frame = &vm.frames[vm.frameCount++];
   frame->function = function;
   frame->ip = function->chunk.code;
@@ -89,7 +108,7 @@ static bool callValue(Value callee, int argCount) {
       break;
     }
   }
-  runTimeError("Can only call functions and classes.");
+  runtimeError("Can only call functions and classes.");
   return false;
 }
 
@@ -116,7 +135,7 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
 #define BINARY_OP(valueType, op)                                               \
   do {                                                                         \
     if (!IS_NUMBER(peek(0)) || !IS_NUMBER(peek(1))) {                          \
-      runTimeError("Operands must be numbers.");                               \
+      runtimeError("Operands must be numbers.");                               \
       return INTERPRET_RUNTIME_ERROR;                                          \
     }                                                                          \
     double b = AS_NUMBER(pop());                                               \
@@ -171,7 +190,7 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
       ObjString *name = READ_STRING();
       Value value;
       if (!tableGet(&vm.globals, name, &value)) {
-        runTimeError("Undefined variable '%s'.", name->chars);
+        runtimeError("Undefined variable '%s'.", name->chars);
         return INTERPRET_RUNTIME_ERROR;
       }
       push(value);
@@ -201,7 +220,7 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
       */
       if (tableSet(&vm.globals, name, peek(0))) {
         tableDelete(&vm.globals, name);
-        runTimeError("Undefined variable '%s'.", name->chars);
+        runtimeError("Undefined variable '%s'.", name->chars);
         return INTERPRET_RUNTIME_ERROR;
       }
       break;
@@ -226,7 +245,7 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
         double a = AS_NUMBER(pop());
         push(NUMBER_VAL(a + b));
       } else {
-        runTimeError("Operands must be two numbers or two strings.");
+        runtimeError("Operands must be two numbers or two strings.");
         return INTERPRET_RUNTIME_ERROR;
       }
       break;
@@ -245,7 +264,7 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
       break;
     case OP_NEGATE: {
       if (!IS_NUMBER(peek(0))) {
-        runTimeError("Operand must be a number.");
+        runtimeError("Operand must be a number.");
         return INTERPRET_RUNTIME_ERROR;
       }
       push(NUMBER_VAL(-AS_NUMBER(pop())));

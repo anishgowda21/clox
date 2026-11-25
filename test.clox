@@ -1,5 +1,5 @@
 fun areWeHavingItYet() {
-  print "Yes we are!";
+  print "1+2";
 }
 
-print areWeHavingItYet;
+print areWeHavingItYet();
