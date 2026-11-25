@@ -1,5 +1,8 @@
-fun areWeHavingItYet() {
-  print "1+2";
+fun areWeHavingItYet(a,b) {
+  print a+b;
 }
 
-print areWeHavingItYet();
+var x = 3;
+var y = 4;
+
+print areWeHavingItYet(x,y);
