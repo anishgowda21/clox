@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define DEBUG_PRINT_CODE
+// #define DEBUG_PRINT_CODE
 
 #ifdef DEBUG_PRINT_CODE
 #include "debug.h"
@@ -699,7 +699,7 @@ static void function(FunctionType type) {
   block();
 
   ObjFunction *function = endCompiler();
-  emitBytes(OP_CONSTANT, makeConstent(OBJ_VAL(function)));
+  emitBytes(OP_CLOSURE, makeConstent(OBJ_VAL(function)));
 }
 
 static void varDeclaration() {
