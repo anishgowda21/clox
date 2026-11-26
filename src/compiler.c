@@ -2,6 +2,7 @@
 #include "chunk.h"
 #include "debug.h"
 #include "object.h"
+#include "printdb.h"
 #include "scanner.h"
 #include "value.h"
 
@@ -10,7 +11,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define DEBUG_PRINT_CODE
 
 #ifdef DEBUG_PRINT_CODE
 #include "debug.h"

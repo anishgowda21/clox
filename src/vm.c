@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "memory.h"
 #include "object.h"
+#include "printdb.h"
 #include "table.h"
 #include "value.h"
 #include <stdarg.h>
@@ -13,7 +14,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
-#define DEBUG_TRACE_EXECUTION
 
 VM vm;
 static void defineNative(const char *name, NativeFn function);
