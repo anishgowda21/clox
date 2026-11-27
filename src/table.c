@@ -196,6 +196,15 @@ void markTable(Table *table) {
   }
 }
 
+void tableRemoveWhite(Table *table) {
+  for (int i = 0; i < table->capacity; i++) {
+    Entry *entry = &table->entries[i];
+    if (entry->key != NULL && !entry->key->obj.isMarked) {
+      tableDelete(table, entry->key);
+    }
+  }
+}
+
 void freeTable(Table *table) {
   /*
   freeTable only frees the array of Entry structs. It doesn’t touch the
