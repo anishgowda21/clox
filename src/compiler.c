@@ -1,8 +1,8 @@
 #include "compiler.h"
 #include "chunk.h"
+#include "common.h"
 #include "debug.h"
 #include "object.h"
-#include "printdb.h"
 #include "scanner.h"
 #include "value.h"
 

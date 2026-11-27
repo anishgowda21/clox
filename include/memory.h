@@ -20,6 +20,8 @@
 #define FREE_ARRAY(type, pointer, oldCount)                                    \
   reallocate(pointer, sizeof(type) * (oldCount), 0)
 
+void collectGarbage();
+
 void *reallocate(void *pointer, size_t oldSize, size_t newSize);
 
 void freeObjects();

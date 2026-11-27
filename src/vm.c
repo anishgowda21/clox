@@ -1,10 +1,10 @@
 #include "vm.h"
 #include "chunk.h"
+#include "common.h"
 #include "compiler.h"
 #include "debug.h"
 #include "memory.h"
 #include "object.h"
-#include "printdb.h"
 #include "table.h"
 #include "value.h"
 #include <stdarg.h>
