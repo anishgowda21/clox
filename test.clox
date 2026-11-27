@@ -1,16 +1,5 @@
-var globalSet;
-var globalGet;
-
-fun main() {
-  var a = "initial";
-
-  fun set() { a = "updated"; }
-  fun get() { print a; }
-
-  globalSet = set;
-  globalGet = get;
+var s = "";
+for (var i = 0; i < 10; i = i + 1) {
+  s = s + "x";
 }
-
-main();
-globalSet();
-globalGet();
+print s;
