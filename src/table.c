@@ -188,6 +188,14 @@ bool tableDelete(Table *table, ObjString *key) {
   return true;
 }
 
+void markTable(Table *table) {
+  for (int i = 0; i < table->capacity; i++) {
+    Entry *entry = &table->entries[i];
+    markObject((Obj *)entry->key);
+    markValue(entry->value);
+  }
+}
+
 void freeTable(Table *table) {
   /*
   freeTable only frees the array of Entry structs. It doesn’t touch the

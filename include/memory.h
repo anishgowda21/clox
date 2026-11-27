@@ -1,5 +1,6 @@
 #ifndef clox_memory_h
 #define clox_memory_h
+#include "value.h"
 #include <stddef.h>
 
 // The reason for using macro insted of function in GROW_ARRAY is so we can pass
@@ -23,6 +24,8 @@
 void collectGarbage();
 
 void *reallocate(void *pointer, size_t oldSize, size_t newSize);
+void markObject(Obj *object);
+void markValue(Value value);
 
 void freeObjects();
 
