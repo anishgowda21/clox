@@ -408,6 +408,10 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
       break;
       return INTERPRET_OK;
     }
+    case OP_CLASS: {
+      push(OBJ_VAL(newClass(READ_STRING())));
+      break;
+    }
     }
   }
 #undef READ_BYTE
