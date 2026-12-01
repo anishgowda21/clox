@@ -1,2 +1,2 @@
 class TestClass {}
-print TestClass;
+print TestClass();
