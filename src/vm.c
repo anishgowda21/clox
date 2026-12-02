@@ -179,6 +179,13 @@ static void closeUpvalues(Value *last) {
   }
 }
 
+static void defineMethod(ObjString *name) {
+  Value method = peek(0);
+  ObjClass *klass = AS_CLASS(peek(1));
+  tableSet(&klass->methods, name, method);
+  pop();
+}
+
 // Run the VM
 static InterpretResult run() {
   CallFrame *frame = &vm.frames[vm.frameCount - 1];
@@ -445,6 +452,10 @@ counter++ runs (counter becomes 6), then counter * 2 is evaluated, so a == 12
     }
     case OP_CLASS: {
       push(OBJ_VAL(newClass(READ_STRING())));
+      break;
+    }
+    case OP_METHOD: {
+      defineMethod(READ_STRING());
       break;
     }
     }
