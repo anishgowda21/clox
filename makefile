@@ -1,9 +1,11 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c11 -g
+WARNFLAGS = -Wall -Wextra -std=c11
 INCLUDES = -Iinclude
+DEPFLAGS = -MMD -MP
+
+CFLAGS = $(WARNFLAGS) -O2 -DNDEBUG $(DEPFLAGS)
 
 SRC_DIR = src
-INC_DIR = include
 BUILD_DIR = build
 
 SOURCES = $(wildcard $(SRC_DIR)/*.c)
@@ -23,10 +25,15 @@ $(TARGET): $(OBJECTS)
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
+debug: CFLAGS = $(WARNFLAGS) -O0 -g $(DEPFLAGS)
+debug: clean all
+
 clean:
 	rm -rf $(BUILD_DIR) $(TARGET)
 	@echo "Clean complete!"
 
 rebuild: clean all
 
-.PHONY: all clean rebuild
+-include $(OBJECTS:.o=.d)
+
+.PHONY: all clean rebuild debug
