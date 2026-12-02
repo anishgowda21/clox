@@ -1,6 +1,7 @@
 #ifndef clox_common_h
 #define clox_common_h
 #define NAN_BOXING
+#define UNUSED(x) (void)(x)
 // #define DEBUG_PRINT_CODE
 // #define DEBUG_TRACE_EXECUTION
 // #define DEBUG_STRESS_GC

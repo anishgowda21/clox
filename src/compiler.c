@@ -517,6 +517,7 @@ static void defineVariable(uint8_t global) {
 }
 
 static void and_(bool canAssign) {
+  UNUSED(canAssign);
   int endJump = emitJump(OP_JUMP_IF_FALSE);
 
   emitByte(OP_POP);
@@ -550,6 +551,7 @@ static uint8_t argumentList() {
 }
 
 static void or_(bool canAssign) {
+  UNUSED(canAssign);
   int elseJump = emitJump(
       OP_JUMP_IF_FALSE); // Left is true this will not run but down jump will
   int endJump = emitJump(OP_JUMP); // Wont run if left is false, since
@@ -593,11 +595,13 @@ static void declareVariable() {
 // ---------------------------------------------------------------------------
 
 static void number(bool canAssign) {
+  UNUSED(canAssign);
   double value = strtod(parser.previous.start, NULL);
   emitConstant(NUMBER_VAL(value));
 }
 
 static void string(bool canAssign) {
+  UNUSED(canAssign);
   // As per the scanner logic for say a string "Hello" if we think " starts at
   // mem 1000 then total length of this is 7 (including the quotes) so
   // start + 1 will point to H and length -2 will go till o
@@ -639,6 +643,7 @@ static Token syntheticToken(const char *text) {
 }
 
 static void literal(bool canAssign) {
+  UNUSED(canAssign);
   switch (parser.previous.type) {
   case TOKEN_FALSE:
     emitByte(OP_FALSE);
@@ -655,11 +660,13 @@ static void literal(bool canAssign) {
 }
 
 static void grouping(bool canAssign) {
+  UNUSED(canAssign);
   expression();
   consume(TOKEN_RIGHT_PAREN, "Expect ')' after expression.");
 }
 
 static void unary(bool canAssign) {
+  UNUSED(canAssign);
   TokenType operatorType = parser.previous.type;
 
   // Compile the operand.
@@ -679,6 +686,7 @@ static void unary(bool canAssign) {
 }
 
 static void binary(bool canAssign) {
+  UNUSED(canAssign);
   TokenType operatorType = parser.previous.type;
   ParseRule *rule = getRule(operatorType);
 
@@ -725,6 +733,7 @@ static void binary(bool canAssign) {
 }
 
 static void call(bool canAssign) {
+  UNUSED(canAssign);
   uint8_t argCount = argumentList();
   emitBytes(OP_CALL, argCount);
 }
@@ -746,6 +755,7 @@ static void dot(bool canAssign) {
 }
 
 static void this_(bool canAssign) {
+  UNUSED(canAssign);
   if (currentClass == NULL) {
     error("Can't use 'this' outside of a class.");
     return;
@@ -754,6 +764,7 @@ static void this_(bool canAssign) {
 }
 
 static void super_(bool canAssign) {
+  UNUSED(canAssign);
   if (currentClass == NULL) {
     error("Can't use 'super' outside of a class.");
   } else if (!currentClass->hasSuperclass) {
