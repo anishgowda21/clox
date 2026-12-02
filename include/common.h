@@ -1,5 +1,5 @@
-#ifndef clox_printdb_h
-#define clox_printdb_h
+#ifndef clox_common_h
+#define clox_common_h
 #define NAN_BOXING
 // #define DEBUG_PRINT_CODE
 // #define DEBUG_TRACE_EXECUTION
