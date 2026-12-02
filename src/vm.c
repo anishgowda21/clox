@@ -37,6 +37,8 @@ void initVM() {
   vm.grayCapacity = 0;
   vm.grayStack = NULL;
   initTable(&vm.strings);
+  vm.initString = NULL;
+  vm.initString = copyString("init", 4);
   initTable(&vm.globals);
   defineNative("clock", clockNative);
 }
@@ -44,6 +46,7 @@ void initVM() {
 void freeVM() {
   freeTable(&vm.globals);
   freeTable(&vm.strings);
+  vm.initString = NULL;
   freeObjects();
 }
 
@@ -127,11 +130,19 @@ static bool callValue(Value callee, int argCount) {
     switch (OBJ_TYPE(callee)) {
     case OBJ_BOUND_METHOD: {
       ObjBoundMethod *bound = AS_BOUND_METHOD(callee);
+      vm.stackTop[-argCount - 1] = bound->receiver;
       return call(bound->method, argCount);
     }
     case OBJ_CLASS: {
       ObjClass *klass = AS_CLASS(callee);
       vm.stackTop[-argCount - 1] = OBJ_VAL(newInstance(klass));
+      Value initializer;
+      if (tableGet(&klass->methods, vm.initString, &initializer)) {
+        return call(AS_CLOSURE(initializer), argCount);
+      } else if (argCount != 0) {
+        runtimeError("Expected 0 arguments but got %d.", argCount);
+        return false;
+      }
       return true;
     }
     case OBJ_CLOSURE:
@@ -505,13 +516,14 @@ void push(Value value) {
   // stores value in the array element at the top of the stack,stackTop points
   // just past the last used element
   *vm.stackTop = value;
-  // increment the pointer itself to point to the next unused slot in the array
+  // increment the pointer itself to point to the next unused slot in the
+  // array
   vm.stackTop++;
 }
 
 Value pop() {
-  /*First, we move the stack pointer back to get to the most recent used slot in
-  the array. Then we look up the value at that index and return it*/
+  /*First, we move the stack pointer back to get to the most recent used slot
+  in the array. Then we look up the value at that index and return it*/
   vm.stackTop--;
   return *vm.stackTop;
 }
@@ -519,8 +531,8 @@ Value pop() {
 /*
 When you subtract two pointers into the same array, C gives you the number of
 elements between them, not the raw address difference. The compiler divides by
-the element size for you. Here code is uint8_t *, so each element is 1 byte and
-the element count equals the byte count.
+the element size for you. Here code is uint8_t *, so each element is 1 byte
+and the element count equals the byte count.
 
 
 Say code was allocated at address 1000:
@@ -533,17 +545,18 @@ code:    [ OP_CONSTANT, 0, OP_CONSTANT, 1, OP_ADD ... ]
 At the start, ip == 1000, so ip - code == 0. That’s the offset of the first
 instruction.
 
-After reading OP_CONSTANT and its operand, ip == 1002, so ip - code == 2. That’s
-the offset of the second instruction.
+After reading OP_CONSTANT and its operand, ip == 1002, so ip - code == 2.
+That’s the offset of the second instruction.
 */
 
 /*
-that outer do while loop probably looks really weird. This macro needs to expand
-to a series of statements. To be careful macro authors, we want to ensure those
-statements all end up in the same scope when the macro is expanded
+that outer do while loop probably looks really weird. This macro needs to
+expand to a series of statements. To be careful macro authors, we want to
+ensure those statements all end up in the same scope when the macro is
+expanded
 
-Basically making sure that the whole thing will fit inside, and anything inside
-do while will run atleast once.
+Basically making sure that the whole thing will fit inside, and anything
+inside do while will run atleast once.
 
 normal braces wont work beacuse
 

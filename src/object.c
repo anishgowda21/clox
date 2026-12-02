@@ -196,6 +196,7 @@ void printObject(Value value) {
     break;
   case OBJ_INSTANCE:
     printf("%s instance", AS_INSTANCE(value)->klass->name->chars);
+    break;
   case OBJ_NATIVE:
     printf("<native fn>");
     break;
